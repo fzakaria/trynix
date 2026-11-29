@@ -102,7 +102,7 @@ pkgs.runCommand "trynix-site" inputs ''
   substituteInPlace $out/js/config.js \
     --replace-fail '"gui"' "\"gui.$hash\""
 
-  # The guest's Vulkan driver, kwvk built from source
+  # The guest's Vulkan driver, kwvk with trynix's patch
   # (nix/kwvk.nix), as a store path in the site's cache beside the GL
   # driver, and named in the manifest the page reads (drivers.json).
   # The guest fetches it the first time a program loads Vulkan. Unlike

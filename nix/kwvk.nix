@@ -1,10 +1,10 @@
 # kwvk, unkernel's guest Vulkan driver (docs/gui.md, "Vulkan
-# programs"), built from source, which the site serves in place of the
-# driver in the kernel's base system. trynix carries no patch to the
-# driver now: unkernel 0.2.0-261128 took the seven the site was built
-# with (pithings/unkernel#32). The build stays so that the next change
-# a program needs can be carried as a patch here until a release has
-# the change.
+# programs"), built from source with the patch trynix carries
+# (patches/kwvk/), which the site serves in place of the driver in the
+# kernel's base system. unkernel 0.2.0-261128 took the seven patches the
+# site was built with before (pithings/unkernel#32); the one carried now
+# keeps the driver from reading back buffers the GPU never writes
+# (pithings/unkernel#82).
 #
 # The driver sends a program's Vulkan calls to the renderer in the
 # unkernel SDK on the page, so the two speak one protocol: the source is
@@ -15,8 +15,8 @@
 # cc for aarch64 against glibc 2.36's symbols, stripped, against the
 # Vulkan headers unkernel pins (vk/pins.sh). Zig cross-compiles from
 # whatever system builds the site, as it does the relay
-# (nix/wlandr.nix). This build gives the base system's driver but for
-# the compiler version in its .comment section:
+# (nix/wlandr.nix). Without the patch this build gives the base
+# system's driver but for the compiler version in its .comment section:
 # nixpkgs' zig carries LLVM 21.1.8, the one the release was built with
 # 21.1.0.
 { pkgs }:
@@ -59,12 +59,25 @@ let
     inherit rev;
     sha256 = "sha256-ucqfmQkkixeo9bXhPi43hRvajK25LvwZp9L0pxNwbFY=";
   };
+
+  # The source with trynix's patch applied, which the check compiles
+  # natively too (nix/kwvk-check.nix). Without the patch the driver
+  # reads back, after every frame, each storage buffer the shaders only
+  # read but declare without `readonly`: 10 MB a frame in GZDoom, at
+  # half the frames a second.
+  source = pkgs.applyPatches {
+    name = "kwvk-${version}-source";
+    src = upstream;
+    patches = [
+      ../patches/kwvk/0001-do-not-read-back-storage-buffers-never-written.patch
+    ];
+  };
 in
 assert pkgs.lib.hasSuffix (builtins.substring 0 7 rev) version;
 pkgs.stdenvNoCC.mkDerivation {
   pname = "kwvk";
   inherit version;
-  src = upstream;
+  src = source;
 
   nativeBuildInputs = [ pkgs.zig ];
 
@@ -102,7 +115,7 @@ pkgs.stdenvNoCC.mkDerivation {
   '';
 
   passthru = {
-    inherit manifest;
+    inherit source headers manifest;
   };
 
   meta.license = pkgs.lib.licenses.gpl2Plus;
