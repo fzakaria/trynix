@@ -45,18 +45,41 @@ test("only vk=1 gives createKernel a vk option", () => {
   });
 });
 
-// Checks where the next boot's Vulkan switch comes from: the link's
-// position, else off, with why, for the page's log.
-test("the link's position wins, else off", () => {
-  assert.deepEqual(pickVulkan({ linked: null }), {
-    mode: Vulkan.OFF,
-    why: "the default",
-  });
-  assert.deepEqual(pickVulkan({ linked: Vulkan.ON }), {
+// Checks where the next boot's Vulkan switch comes from, with why, for
+// the page's log: the link's position whatever the adapter; with no
+// position in the link, on where the browser's WebGPU has a GPU, and
+// off where it draws in software, has no adapter, or has not answered
+// yet (null).
+test("the link's position wins, else on where WebGPU has a GPU", () => {
+  const gpu = { kind: Adapter.HARDWARE, name: "amd rdna-3" };
+  const software = { kind: Adapter.SOFTWARE, name: "google swiftshader" };
+  const none = { kind: Adapter.ABSENT, name: "" };
+
+  assert.deepEqual(pickVulkan({ linked: Vulkan.ON, adapter: none }), {
     mode: Vulkan.ON,
     why: "the link asks for it",
   });
-  assert.equal(pickVulkan({ linked: Vulkan.OFF }).mode, Vulkan.OFF);
+  assert.deepEqual(pickVulkan({ linked: Vulkan.OFF, adapter: gpu }), {
+    mode: Vulkan.OFF,
+    why: "the link asks for it",
+  });
+
+  assert.deepEqual(pickVulkan({ linked: null, adapter: gpu }), {
+    mode: Vulkan.ON,
+    why: "the default with a GPU: amd rdna-3",
+  });
+  assert.deepEqual(pickVulkan({ linked: null, adapter: software }), {
+    mode: Vulkan.OFF,
+    why: "the default where WebGPU draws in software",
+  });
+  assert.deepEqual(pickVulkan({ linked: null, adapter: none }), {
+    mode: Vulkan.OFF,
+    why: "the default with no WebGPU adapter",
+  });
+  assert.deepEqual(pickVulkan({ linked: null, adapter: null }), {
+    mode: Vulkan.OFF,
+    why: "the default until WebGPU has answered",
+  });
 });
 
 // Checks the Settings lane's probe of this browser's WebGPU with stand-in

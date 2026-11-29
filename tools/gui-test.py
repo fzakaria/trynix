@@ -120,8 +120,9 @@ offer (Chromium and Firefox below).
 --webgpu is Chromium's WebGPU: SwiftShader's, which gives the page an
 adapter on any host, or none, which is what Chromium on Linux gives
 without flags. Every case runs with it; only the vulkan and llm cases
-turn guest Vulkan on, so the others run as a reader's link does by
-default. Firefox has its own WebGPU, and those two cases take either
+turn guest Vulkan on. The others leave the choice to the page, which
+keeps Vulkan off on a software adapter and with none, so they run as a
+reader's link does in a browser without a GPU. Firefox has its own WebGPU, and those two cases take either
 outcome there.
 
 A boot needs the network: the closures come from cache.nixos.org, the

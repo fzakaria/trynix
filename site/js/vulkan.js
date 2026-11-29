@@ -2,15 +2,17 @@
 // Vulkan driver whose GPU is the page's WebGPU (unkernel.js, the vk
 // option; docs/gui.md, "Vulkan programs").
 //
-// Off unless a link asks for it with vk=1, or the reader turns it on in
-// the Settings lane, which puts the choice in the link. With it on,
-// programs that try Vulkan before GL find a device and go further
-// before they give up on it: mpv's default output asks for Vulkan on
-// Wayland and then on X11, fails both on kwvk's missing
-// timelineSemaphore, and starts the X server on the way, which put its
-// first frame 3 s later with nothing gained. Off, the guest is as it
-// was before guest Vulkan: no vk option reaches createKernel and no
-// shell names the driver.
+// A link's vk=1 or vk=0 decides, and so does the reader's choice in the
+// Settings lane, which goes into the link. With neither, it is on where
+// the browser's WebGPU has a GPU and off elsewhere. With it on,
+// programs that try Vulkan before GL draw through kwvk: mpv's default
+// output plays a 24 frames a second clip in full on a GPU, its first
+// frame about a second later than on GL, but at 7 to 10 frames a second
+// on SwiftShader's software adapter, where GL gave 19 to 20
+// (docs/gui.md, "Programs that prefer Vulkan"). So a software adapter
+// keeps it off, and with no adapter a program would find no device.
+// Off, the guest is as it was before guest Vulkan: no vk option reaches
+// createKernel and no shell names the driver.
 
 // The switch's positions, as a link writes them (url.js, `vk`).
 export const Vulkan = Object.freeze({
@@ -21,15 +23,6 @@ export const Vulkan = Object.freeze({
 // A position as a link holds it, or null when the value is not one.
 export function vulkanOf(value) {
   return Object.values(Vulkan).includes(value) ? value : null;
-}
-
-// The position for the next boot: the link's, else off, with why, for
-// the log.
-export function pickVulkan({ linked }) {
-  if (vulkanOf(linked) !== null) {
-    return { mode: linked, why: "the link asks for it" };
-  }
-  return { mode: Vulkan.OFF, why: "the default" };
 }
 
 // What this browser's WebGPU gives the page, which kwvk's renderer
@@ -43,6 +36,36 @@ export const Adapter = Object.freeze({
 
 // What the probe says when there is no adapter.
 const NO_ADAPTER = Object.freeze({ kind: Adapter.ABSENT, name: "" });
+
+// The position for the next boot, with why, for the log: the link's;
+// with none in the link, on where `adapter`, the probe's answer, is a
+// GPU, and off where the adapter draws in software or is absent.
+// `adapter` is null until the probe has answered, which is off too: a
+// boot waits for the answer (app.js), so only the Settings lane, drawn
+// before the answer, ever shows that position.
+export function pickVulkan({ linked, adapter }) {
+  if (vulkanOf(linked) !== null) {
+    return { mode: linked, why: "the link asks for it" };
+  }
+  if (adapter === null) {
+    return { mode: Vulkan.OFF, why: "the default until WebGPU has answered" };
+  }
+
+  switch (adapter.kind) {
+    case Adapter.HARDWARE:
+      return {
+        mode: Vulkan.ON,
+        why: `the default with a GPU: ${adapter.name}`,
+      };
+    case Adapter.SOFTWARE:
+      return {
+        mode: Vulkan.OFF,
+        why: "the default where WebGPU draws in software",
+      };
+    default:
+      return { mode: Vulkan.OFF, why: "the default with no WebGPU adapter" };
+  }
+}
 
 // Ask `gpu`, the browser's navigator.gpu or undefined, for an adapter,
 // and return { kind, name }: an Adapter and the adapter's vendor and

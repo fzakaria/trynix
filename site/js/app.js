@@ -385,11 +385,23 @@ let network = pickNetwork({
 // link.
 let linkedSound = readUrl().sound;
 
-// Guest Vulkan's switch for the next boot (vulkan.js, url.js `vk`): off
-// unless the link turns it on. A choice made in Settings goes into the
-// link, as the memory does.
+// Guest Vulkan's switch for the next boot (vulkan.js, url.js `vk`): the
+// link's position, else on where the browser's WebGPU has a GPU. A
+// choice made in Settings goes into the link, as the memory does.
 let linkedVulkan = readUrl().vulkan;
-let vulkan = pickVulkan({ linked: linkedVulkan });
+
+// This browser's WebGPU adapter, asked once however many ask: the
+// default position when the link has none (vulkanSettled), and the
+// Settings lane's status line (probeVulkan).
+let adapterAnswer = null;
+
+function askAdapter() {
+  adapterAnswer ??= probeAdapter(navigator.gpu);
+  return adapterAnswer;
+}
+
+// The position until the adapter has answered: the link's, else off.
+let vulkan = pickVulkan({ linked: linkedVulkan, adapter: null });
 
 // The link the page was opened with, while restore() is still looking
 // the link's packages up in the index, or null. Until the restore is
@@ -869,10 +881,29 @@ function wireVulkanChoice() {
 }
 wireVulkanChoice();
 
-// Ask this browser's WebGPU for an adapter, once, the first time the
-// Settings lane opens on the guest that has Vulkan, say what it
-// answered, and offer On only when there is one. Never at a boot: the
-// SDK asks for its own adapter on the guest's first VkInstance.
+// The default position, settled: with no position in the link, the
+// adapter is asked as the page loads, and its answer sets the switch
+// and the Settings box, unless the reader chose a position meanwhile.
+// A boot waits for this promise before it reads the switch
+// (unkernelEngine). The wait costs a boot no time: the adapter answers
+// while the kernel downloads. A link with a position, and the engine
+// without guest Vulkan, ask nothing here.
+const vulkanSettled =
+  linkedVulkan !== null || ENGINE !== Engine.UNKERNEL
+    ? Promise.resolve()
+    : askAdapter().then((adapter) => {
+        if (linkedVulkan !== null) {
+          return;
+        }
+        vulkan = pickVulkan({ linked: null, adapter });
+        vulkanChoice.querySelector(`input[value="${vulkan.mode}"]`).checked =
+          true;
+      });
+
+// Say what this browser's WebGPU adapter is, the first time the
+// Settings lane opens on the guest that has Vulkan, and offer On only
+// when there is one. The SDK asks for an adapter of its own on the
+// guest's first VkInstance.
 let adapterAsked = false;
 
 function probeVulkan() {
@@ -880,7 +911,7 @@ function probeVulkan() {
     return;
   }
   adapterAsked = true;
-  probeAdapter(navigator.gpu).then((adapter) => {
+  askAdapter().then((adapter) => {
     adapterSaid = adapterNote(adapter);
     vulkanChoice.querySelector(`input[value="${Vulkan.ON}"]`).disabled =
       !canChooseOn(adapter.kind);
@@ -1742,6 +1773,8 @@ function unkernelEngine(panel) {
         ? `unkernel network: through ${network.relay} (${network.why})`
         : `unkernel network: off (${network.why})`,
     );
+    // The Vulkan switch is read only once the default is settled.
+    await vulkanSettled;
     log(
       `unkernel Vulkan: ${vulkan.mode === Vulkan.ON ? "on" : "off"} (${vulkan.why})`,
     );

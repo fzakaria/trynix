@@ -487,10 +487,10 @@
           <p id="network-status" class="muted"></p>
         </fieldset>
 
-        <!-- Guest Vulkan (site/js/vulkan.js): off, the default, or on
-             through the page's WebGPU. The status line says whether this
-             browser gives WebGPU an adapter, asked when the lane opens
-             (app.js). -->
+        <!-- Guest Vulkan (site/js/vulkan.js): off, or on through the
+             page's WebGPU, which is the default where WebGPU has a GPU.
+             The status line says whether this browser gives WebGPU an
+             adapter (app.js). -->
         <fieldset id="vulkan">
           <legend>Vulkan</legend>
           <label>
@@ -498,7 +498,7 @@
             <span>
               <strong>Off</strong>
               <span class="muted">
-                The default, since some programs, mpv among them, start slower with it on.
+                The default where your browser's WebGPU has no GPU. In software, programs that pick Vulkan first, mpv among them, draw slower with it on.
               </span>
             </span>
           </label>
@@ -506,7 +506,7 @@
             <input type="radio" name="vulkan" value="1" />
             <span>
               <strong>On</strong>
-              <span class="muted">Vulkan programs draw with your browser's WebGPU.</span>
+              <span class="muted">The default where WebGPU has a GPU. Vulkan programs draw with it.</span>
             </span>
           </label>
           <p id="vulkan-status" class="muted"></p>

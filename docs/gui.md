@@ -4,8 +4,8 @@ A Wayland program from nixpkgs, run in the unkernel guest, opens a
 window on the page. foot, GTK 3 programs (galculator, mousepad,
 aisleriot), mpv, wev and GL programs through Mesa have been run this
 way, and X11 programs through Xwayland: xterm, xeyes, xclock, Tk's
-`wish` and Python's tkinter, and with `vk=1` in the link Vulkan
-programs on the page's WebGPU where the browser has an adapter. Video
+`wish` and Python's tkinter, and Vulkan programs on the page's WebGPU
+where the browser has an adapter. Video
 that a program decodes through VA-API is decoded by the browser's own
 decoder (see [Video](#video)). Everything runs in the tab: the
 guest, the relay that carries the program's protocol, the compositor
@@ -632,7 +632,7 @@ stopped answering; it was not revisited.
 A Vulkan program in the guest draws on the page's WebGPU. unkernel's
 kernel bundle carries kwvk, a Vulkan driver whose GPU is the page's
 ([.agents/vk.md](https://github.com/pithings/unkernel/blob/main/.agents/vk.md)
-in unkernel), and the site serves kwvk built with seven fixes of its
+in unkernel), and the site serves kwvk built with one patch of its
 own (see [The Vulkan driver](#the-vulkan-driver)), which the guest
 uses instead. The loader loads the driver into the program; the driver
 sends the program's Vulkan calls over vsock port 1018 to the SDK's
@@ -649,22 +649,25 @@ The second is the Try link "Taisei on Vulkan": Taisei's SDL 3 GPU
 renderer on kwvk, at 60 frames a second on a Radeon 780M, as on GLES
 (see [Frames without readback](#frames-without-readback)).
 
-It is off unless the link has `vk=1`
-([site/js/vulkan.js](../site/js/vulkan.js)), which the Vulkan box under
-Settings writes for the next boot. The box also names the browser's
-WebGPU adapter by vendor and architecture, says when it draws in
-software, and offers On only when there is one; the page asks the
-first time the Settings lane opens, never at a boot. A `vk=1` link
-boots with Vulkan either way. With it on, mpv's first
-frame came 3 s later, for nothing: mpv tries Vulkan before GL, fails on
-kwvk, and starts the X server on the way (see [Programs that prefer
-Vulkan](#programs-that-prefer-vulkan)). Off, the guest is as it was
-before kwvk: the page passes unkernel no `vk` option and no shell has
-the two variables below. It can become the default once kwvk offers
-the `timelineSemaphore` feature, which mpv's renderer, libplacebo,
-requires.
+A link's `vk=1` or `vk=0` decides whether a boot has it
+([site/js/vulkan.js](../site/js/vulkan.js)), and the Vulkan box under
+Settings writes one of them for the next boot. A link with neither has
+it on where the browser's WebGPU has a GPU, and off where the adapter
+draws in software or there is none. The page asks WebGPU for an
+adapter as it loads, when the link leaves the choice open, and a boot
+waits for the answer, which comes while the kernel downloads. The box
+names the adapter by vendor and architecture, says when it draws in
+software, and offers On only when there is one. Until unkernel
+0.2.0-261128 it was off unless the link had `vk=1`: kwvk lacked the
+`timelineSemaphore` feature, so mpv tried Vulkan, failed, and started
+the X server on the way, for a first frame 3 s later and nothing
+gained. Now mpv draws through kwvk, in full on a GPU and slower than
+GL on a software adapter, which is why software keeps the default off
+(see [Programs that prefer Vulkan](#programs-that-prefer-vulkan)).
+Off, the guest is as it was before kwvk: the page passes unkernel no
+`vk` option and no shell has the two variables below.
 
-With `vk=1`, nothing of it runs until a program asks for it. The SDK
+With it on, nothing of it runs until a program asks for it. The SDK
 listens on the driver's port and waits for a program to create a
 VkInstance. Only then does it
 ask the browser for a WebGPU adapter and a device, and fetch the
@@ -672,7 +675,7 @@ renderer's two chunks (433 bytes) and the translator (1.39 MB, 442 KB
 gzipped). On SwiftShader in headless Chromium the renderer was ready
 73 to 150 ms after the first VkInstance.
 
-With `vk=1` every shell gets two variables (`sessionEnv` in
+With it on every shell gets two variables (`sessionEnv` in
 [site/js/gui.js](../site/js/gui.js)):
 
 - `VK_DRIVER_FILES=/nix/store/<kwvk>/share/vulkan/icd.d/kw_icd.json`,
@@ -695,58 +698,78 @@ With `vk=1` every shell gets two variables (`sessionEnv` in
 
 ### The Vulkan driver
 
-The kwvk in unkernel 0.2.0-261124-75694e2's base system draws none of
-the games tried: GZDoom 4.14.2 finds no device it accepts and falls
-back to GLES, Taisei 1.4.6's Vulkan renderer loses the device at its
-first draw, and the DDNet 20.0 client finds no memory it can map and
-gives up. Seven small changes to the driver's `icd.c` make all three
-draw, each filed upstream as
-[pithings/unkernel#32](https://github.com/pithings/unkernel/issues/32).
-0.2.0-261125-cec0a49 left the code they change as it was:
+The site serves kwvk built from unkernel's source with the patches in
+[patches/kwvk/](../patches/kwvk/), one at present.
 
-| patch                                             | GZDoom | Taisei | DDNet |
-| ------------------------------------------------- | ------ | ------ | ----- |
-| 0001, report `multiDrawIndirect`                  | needs  |        |       |
-| 0002, storage buffers never written are read-only | needs  |        |       |
-| 0003, drop descriptor bindings no function uses   | needs  | needs  |       |
-| 0004, uniform bindings in whole 16-byte steps     | needs  |        |       |
-| 0005, drop `OpLine` and `OpNoLine`                |        | needs  |       |
-| 0006, compressed copies in whole blocks           |        | needs  |       |
-| 0007, host-visible memory is `HOST_CACHED`        |        |        | needs |
+The kwvk in unkernel 0.2.0-261124-75694e2's base system drew none of
+the games tried: GZDoom 4.14.2 found no device it accepted, Taisei
+1.4.6's Vulkan renderer lost the device at its first draw, and the
+DDNet 20.0 client found no memory it could map. The site carried seven
+patches to the driver's `icd.c` that made all three draw, filed as
+[pithings/unkernel#32](https://github.com/pithings/unkernel/issues/32).
+unkernel 0.2.0-261128-df6d726 has all seven, two in the driver, three
+in the shader translator and two in the page's renderer, and the
+three games draw on its driver as released: Taisei at 60 frames a
+second and DDNet's menu at 73 on a Radeon 780M, with no error from the
+renderer.
+
+GZDoom draws too, at half its frames a second. The driver reads back,
+after every wait, each storage buffer a shader module may write, and
+takes a buffer for writable unless the module decorates the buffer
+`NonWritable`. GZDoom declares its light and bone buffers without
+`readonly`, so glslang leaves the decoration out. The site's old patch
+added the decoration in the driver; the release adds the decoration
+in the translator, on the page, where the driver's bookkeeping in the
+guest never sees it. So the driver reads both buffers back every
+frame, 10.2 MB a present. Measured 2026-11-28 on the laptop's Radeon
+780M in headless Chromium 152, `+map E1M1`, the renderer's presents a
+second over the last 15 s of 70, the three drivers run in turn:
+
+| driver                                    | presents a second | read back a present |
+| ----------------------------------------- | ----------------- | ------------------- |
+| 0.2.0-261125-cec0a49 with the seven       | 20.5, 20.7, 21.1  | 0                   |
+| 0.2.0-261128-df6d726 as released          | 8.7, 9.8, 10.1    | 10.2 MB             |
+| 0.2.0-261128-df6d726 with the patch below | 16.3, 17.9, 20.9  | 0                   |
+
+[0001](../patches/kwvk/0001-do-not-read-back-storage-buffers-never-written.patch)
+gives the driver the translator's rule for its own count: a storage
+buffer no function of the module writes is not read back. The module
+the page gets is the program's own. Filed as
+[pithings/unkernel#82](https://github.com/pithings/unkernel/issues/82);
+the patch goes once a release has the change.
 
 [nix/kwvk.nix](../nix/kwvk.nix) builds the driver from unkernel's
-source at the commit the vendored SDK was published from, with the
-changes as [patches/kwvk/](../patches/kwvk/), the way unkernel's
-`vk/icd/build.sh` builds it: zig cc for aarch64 against glibc 2.36's
-symbols, stripped, against the Vulkan headers unkernel pins. Without
-the patches the build gives the base system's driver but for the
-compiler version in its `.comment` section: LLVM 21.1.8 in nixpkgs' zig,
-21.1.0 in the one unkernel 0.2.0-261125-cec0a49 was built with.
+source at the commit the vendored SDK was published from, the way
+unkernel's `vk/icd/build.sh` builds it: zig cc for aarch64 against
+glibc 2.36's symbols, stripped, against the Vulkan headers unkernel
+pins. Without the patch the build gives the base system's driver but
+for the compiler version in its `.comment` section: LLVM 21.1.8 in
+nixpkgs' zig, 21.1.0 in the one unkernel was built with.
 The driver and the SDK's renderer speak one protocol, so
 [nix/vendor.nix](../nix/vendor.nix) takes unkernel's version from
 kwvk.nix. The output is the driver and a manifest that names it by
-its store path: 143 KB, 47.8 KB as the xz NAR the page fetches.
+its store path.
 
 The site serves it as it serves the GL driver: a store path in the
 site's cache, `gl/cache/`, named in `gl/drivers.json` (as `vulkan`),
 whose closure is walked the first time the guest looks inside it
 ([site/js/lazy.js](../site/js/lazy.js), capabilities). That lookup is
 the Vulkan loader reading the manifest `VK_DRIVER_FILES` names, so a
-boot fetches nothing of it, and neither does a `vk=1` guest until a
-program loads Vulkan. Unlike the GL driver's, its files are not
+boot fetches nothing of it, and neither does a guest with Vulkan on
+until a program loads Vulkan. Unlike the GL driver's, its files are not
 committed: zig builds the driver from any system, so the site's build
 writes its narinfo, listing and NAR into `gl/cache/` and names it in
 the served `drivers.json` ([tools/site-cache.py](../tools/site-cache.py)),
-and the served driver can never lag the patches. The committed
+and the served driver can never lag the patch. The committed
 `drivers.json` names no Vulkan driver.
 
-`checks.kwvk-spirv` ([nix/kwvk-check.nix](../nix/kwvk-check.nix))
+`checks.kwvk-writable` ([nix/kwvk-check.nix](../nix/kwvk-check.nix))
 compiles the patched `icd.c` natively into a harness
-([tests/kwvk/](../tests/kwvk/)) and runs the three SPIR-V passes on
-shaders glslang compiles at build time: buffers only read must come
-out read-only and written ones stay writable, unused bindings must go,
-from SPIR-V 1.4 entry point interfaces too, no line instructions may
-be left, and `spirv-val` must pass. `checks.site` checks that the
+([tests/kwvk/](../tests/kwvk/)) and asks which storage buffers of
+shaders glslang compiles at build time count as written by the GPU: a
+buffer the shaders only read must not, with or without `readonly`,
+and one a shader stores to, updates with an atomic or passes to a
+function must. `checks.site` checks that the
 built site names the driver, lists it among its cache's paths, has a
 listing beside its narinfo, and that its NAR matches the narinfo's
 `NarHash` and unpacks to the driver.
@@ -1012,22 +1035,55 @@ paths, 379 MB unpacked, by its first picture. Both ran in the default
 
 ### What does not
 
-- kwvk does not offer geometry or tessellation shaders, texel buffers,
+- kwvk does not offer geometry or tessellation shaders,
   1D-array storage images, linear-tiling images, `robustBufferAccess`,
-  logic ops, `multiDrawIndirect`, `fillModeNonSolid`, wide lines, large
+  logic ops, `fillModeNonSolid`, wide lines, large
   points, 16- and 64-bit integers or 64-bit floats in shaders, pipeline
-  statistics queries, sparse resources, timeline semaphores, or the
-  subgroup operations naga lacks.
-- No zink. Mesa's zink connects to kwvk and gives up after the hello:
-  it wants far more features. GL stays on virgl.
-- No DXVK. It needs texel buffers and geometry shaders.
+  statistics queries, sparse resources, or the
+  subgroup operations naga lacks. unkernel 0.2.0-261128 added texel
+  buffers, `multiDrawIndirect` and timeline semaphores; this list was
+  not checked again beyond those three.
+- No zink. Since kwvk offers timeline semaphores Mesa's zink accepts
+  the device when forced, so every shell sets `LIBGL_KOPPER_DISABLE=1`
+  to keep GL on virgl.
+- No DXVK. It needs geometry shaders.
 
 ### Programs that prefer Vulkan
 
 Some programs try Vulkan before GL. Without kwvk their first
 `vkCreateInstance` fails at once and they go on to GL; with it they
-find a device and go further before they give up on it. This table is
-why `vk=1` is opt-in. Measured 2026-11-24 in headless Chromium with
+find a device and either draw with it or go further before they give
+up on it.
+
+mpv draws with it since unkernel 0.2.0-261128, which offers the
+`timelineSemaphore` feature mpv's renderer, libplacebo, requires
+([pithings/unkernel#33](https://github.com/pithings/unkernel/issues/33)).
+Its default output, gpu-next, takes kwvk on Wayland at the first
+attempt and never opens the X display. Measured 2026-11-28 in headless
+Chromium 152, mpv playing a 24 frames a second 480p H.264 clip with
+its default output, the closure downloaded before the shell
+(`fetch=all`), three boots each way, alternated. The first frame is
+from the command to the compositor's first frame, and frames a second
+are the compositor's commits over the seconds after:
+
+| WebGPU and WebGL         | Vulkan | first frame | frames a second | draws with |
+| ------------------------ | ------ | ----------- | --------------- | ---------- |
+| the laptop's Radeon 780M | off    | 4.7–5.9 s   | 24.0            | GL         |
+| the laptop's Radeon 780M | on     | 6.1–6.4 s   | 23.9–24.1       | kwvk       |
+| SwiftShader              | off    | 5.8–6.0 s   | 19.2–20.5       | GL         |
+| SwiftShader              | on     | 6.7–7.8 s   | 6.7–9.6         | kwvk       |
+
+On a GPU mpv plays the clip in full either way, and its first frame
+comes about a second later through kwvk: libplacebo's shaders are
+translated and their pipelines made first. On SwiftShader's software
+adapter kwvk gives less than half of GL's frames. So a link that
+leaves the choice open boots with Vulkan on only where WebGPU has a
+GPU ([site/js/vulkan.js](../site/js/vulkan.js)). gnome-calculator
+behaves as in the table below with it on: GTK 4 asks for a device with
+`VK_KHR_external_semaphore`, which kwvk lacks, and draws with GL.
+
+Before that release Vulkan was off unless a link had `vk=1`, and this
+table was why. Measured 2026-11-24 in headless Chromium with
 SwiftShader's WebGPU and WebGL, each program on the site before kwvk
 and on the site with kwvk in every boot, the closure downloaded before
 the shell (`fetch=all`), from the command to the compositor's first
@@ -1043,18 +1099,18 @@ frame:
 | foot                              | 2     | 0.81 s             | 0.81 s             | shared memory           |
 | xterm                             | 2     | 3.2–3.6 s          | 3.2–3.5 s          | shared memory, by X11   |
 
-mpv is slower by 3 s with kwvk, and gains nothing. Its default
+mpv was slower by 3 s with kwvk, and gained nothing. Its default
 output, gpu-next, asks libplacebo for Vulkan on Wayland, then Vulkan on
 X11, then GL. libplacebo requires the `timelineSemaphore` feature, which
-kwvk lacks, so both Vulkan attempts fail at the device. The X11 one
-opens display `:0` first, and that starts the X server, xwayland-satellite
+kwvk lacked then, so both Vulkan attempts failed at the device. The X11 one
+opened display `:0` first, and that started the X server, xwayland-satellite
 and Xwayland, with their closure downloaded on first use: 3.1 to 3.4 s
-in mpv's own log, for a server nothing then uses. mpv then draws with
+in mpv's own log, for a server nothing then used. mpv then drew with
 GL as it did before, at the same 29.5 frames a second. The Try link's
 mpv, `--vo=wlshm`, takes no part in this.
 
-GTK 4 makes an instance and a device on kwvk, logs `Not using Vulkan:
-no dmabuf support`, and draws with GL; its first frame did not move.
+GTK 4 made an instance and a device on kwvk, logged `Not using Vulkan:
+no dmabuf support`, and drew with GL; its first frame did not move.
 Its instance stays open while the program runs: one stream to the
 renderer, and the renderer's WebGPU device kept on the page.
 
@@ -1063,8 +1119,8 @@ Linux has it without flags) both fail at the instance, as before kwvk, no X serv
 neither moved: mpv 4.3 and 5.0 s against 4.3 and 4.3 s,
 gnome-calculator 16.8 s against 16.7 and 16.8 s.
 
-With Vulkan behind `vk=1`, a link without it is back where it was:
-mpv's first frame took 4.3 to 4.8 s in four boots, every Vulkan
+With Vulkan behind `vk=1`, a link without it was back where it had
+been: mpv's first frame took 4.3 to 4.8 s in four boots, every Vulkan
 attempt failed at the instance, and mpv never opened the X display.
 
 ## Video
@@ -1459,7 +1515,8 @@ back 35 s and checks that xterm waits through the hold for its window.
 The page records which NARs it fetches for these checks from a script
 the tool runs before the page's own.
 The vulkan case boots vulkan-tools with `vk=1`, which only it and the
-llm case set, types `vulkaninfo --summary` at the page's shell and then
+llm case set (the other cases leave the choice to the page, which
+keeps Vulkan off on SwiftShader's software adapter), types `vulkaninfo --summary` at the page's shell and then
 starts `vkcube --wsi wayland`. With a WebGPU
 adapter vulkaninfo must name kwvk's device, and vkcube's window must
 draw through kwvk: 30 frames presented by the renderer and taken by
