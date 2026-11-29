@@ -1,7 +1,10 @@
 # kwvk, unkernel's guest Vulkan driver (docs/gui.md, "Vulkan
-# programs"), built from source with the patches trynix carries
-# (patches/kwvk/), which the site serves in place of the driver in the
-# kernel's base system.
+# programs"), built from source, which the site serves in place of the
+# driver in the kernel's base system. trynix carries no patch to the
+# driver now: unkernel 0.2.0-261128 took the seven the site was built
+# with (pithings/unkernel#32). The build stays so that the next change
+# a program needs can be carried as a patch here until a release has
+# the change.
 #
 # The driver sends a program's Vulkan calls to the renderer in the
 # unkernel SDK on the page, so the two speak one protocol: the source is
@@ -12,14 +15,14 @@
 # cc for aarch64 against glibc 2.36's symbols, stripped, against the
 # Vulkan headers unkernel pins (vk/pins.sh). Zig cross-compiles from
 # whatever system builds the site, as it does the relay
-# (nix/wlandr.nix). Without the patches this build gives the base
-# system's driver but for the compiler version in its .comment section:
+# (nix/wlandr.nix). This build gives the base system's driver but for
+# the compiler version in its .comment section:
 # nixpkgs' zig carries LLVM 21.1.8, the one the release was built with
 # 21.1.0.
 { pkgs }:
 let
-  version = "0.2.0-261125-cec0a49";
-  rev = "cec0a49f5d028867955dbc19769fe9e810dc9384";
+  version = "0.2.0-261128-df6d726";
+  rev = "df6d726178d9f37b141a8f3af5f355cc36590f67";
 
   # The guest's CPU and C library, as vk/icd/build.sh names them.
   target = "aarch64-linux-gnu.2.36";
@@ -54,36 +57,14 @@ let
     owner = "pithings";
     repo = "unkernel";
     inherit rev;
-    sha256 = "sha256-a8fOhHr+BCrFsCOxPX3fy8tIWZJZ372avA6C4BpyL1g=";
-  };
-
-  # The source with trynix's patches applied, which the SPIR-V check
-  # compiles natively too (nix/kwvk-check.nix). Without them GZDoom,
-  # Taisei and DDNet draw nothing: GZDoom takes no device without
-  # multiDrawIndirect, then its pipelines fail on a writable storage
-  # buffer in a vertex stage, an unwritten binding and a 252-byte
-  # uniform block; Taisei's on an unwritten binding, OpLine among the
-  # types and a copy of part of a compressed block; DDNet finds no
-  # HOST_CACHED memory to map. Each is filed as pithings/unkernel#32.
-  source = pkgs.applyPatches {
-    name = "kwvk-${version}-source";
-    src = upstream;
-    patches = [
-      ../patches/kwvk/0001-report-multidrawindirect.patch
-      ../patches/kwvk/0002-make-storage-buffers-never-written-read-only.patch
-      ../patches/kwvk/0003-drop-descriptor-bindings-no-function-uses.patch
-      ../patches/kwvk/0004-size-uniform-bindings-in-whole-16-byte-steps.patch
-      ../patches/kwvk/0005-drop-opline-and-opnoline.patch
-      ../patches/kwvk/0006-copy-compressed-images-in-whole-blocks.patch
-      ../patches/kwvk/0007-mark-host-visible-memory-host-cached.patch
-    ];
+    sha256 = "sha256-ucqfmQkkixeo9bXhPi43hRvajK25LvwZp9L0pxNwbFY=";
   };
 in
 assert pkgs.lib.hasSuffix (builtins.substring 0 7 rev) version;
 pkgs.stdenvNoCC.mkDerivation {
   pname = "kwvk";
   inherit version;
-  src = source;
+  src = upstream;
 
   nativeBuildInputs = [ pkgs.zig ];
 
@@ -121,7 +102,7 @@ pkgs.stdenvNoCC.mkDerivation {
   '';
 
   passthru = {
-    inherit source headers manifest;
+    inherit manifest;
   };
 
   meta.license = pkgs.lib.licenses.gpl2Plus;

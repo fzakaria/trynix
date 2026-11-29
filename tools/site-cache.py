@@ -11,7 +11,7 @@ the xz-compressed NAR, in site/gl/cache/, and the path named in
 site/gl/drivers.json. The GL driver's files are committed, since an
 x86_64 runner cannot build an aarch64 Mesa (tools/make-gl-cache.py);
 zig builds kwvk from any system, so its files are written here instead,
-from the build, and never drift from nix/kwvk.nix and its patches.
+from the build, and never drift from nix/kwvk.nix.
 
 The narinfo is not signed: the page trusts its own origin
 (site/js/substituters.js, Trust.SITE) and checks each NAR against the
@@ -48,7 +48,7 @@ DIGEST_LENGTH = 32
 
 # What drivers.json says of the entry this adds.
 VULKAN_COMMENT = (
-    " vulkan: the guest's Vulkan driver, kwvk with trynix's patches, which "
+    " vulkan: the guest's Vulkan driver, kwvk built from source, which "
     "nix/site.nix builds and tools/site-cache.py adds to the cache and to "
     "this file in the copy the site serves."
 )

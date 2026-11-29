@@ -1,7 +1,7 @@
 // Tests the shell fragment every shell in the unkernel guest sources
 // (site/js/unkernel.js, manifest, from gui.js's sessionEnv): that with
 // guest Vulkan on (vk=1, site/js/vulkan.js) it names the site's kwvk,
-// the Vulkan driver built with trynix's patches, to the Vulkan loader as
+// the Vulkan driver the site builds from source, to the Vulkan loader as
 // its one driver, or the base system's kwvk when the site publishes
 // none, and keeps Mesa from running GL through zink; and that without
 // it the shell has none of those variables, as before there was guest
