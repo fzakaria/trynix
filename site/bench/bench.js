@@ -85,6 +85,10 @@ const MILESTONES = [
     label:
       "the SMP kernel is built with the site, and RCU grace periods are expedited",
   },
+  {
+    tag: "unkernel-0.3.0-261202-b033dc7",
+    label: "unkernel's JIT chains compiled modules into each other",
+  },
 ];
 
 // The suite exec-bench runs, in the order the charts show them.

@@ -387,6 +387,31 @@
         </p>
       </details>
 
+      <details class="change">
+        <summary>
+          <h3>unkernel's JIT rework</h3>
+          <span class="gain">
+            warm <code>opencode --version</code> 30.1 s to 28.7 s, on 47.5 s of browser CPU
+            where it took 56.7 s; cold unchanged, and the short commands within 20 ms
+          </span>
+        </summary>
+        <p class="meta">
+          <a href="https://github.com/pithings/unkernel/releases/tag/v0.3.0-261202-b033dc7"
+            >unkernel 0.3.0-261202</a
+          >
+          ·
+          <a href="https://github.com/pithings/unkernel/pull/135">unkernel#135</a>
+          · compiled modules chain into each other
+        </p>
+        <p>
+          The figures are medians of three runs of each version, alternated. Cold, opencode
+          took 30.9 s before and 30.6 s after, on 61.7 s and 56.2 s of browser CPU. A program
+          that keeps running gained more than this suite's one-shot commands: GZDoom on its
+          Vulkan renderer drew 23 to 24 frames a second where the version before drew 15 to 19,
+          on a laptop's GPU.
+        </p>
+      </details>
+
       <h2>Appendix</h2>
       <dl id="appendix"></dl>
       <div id="appendix-skipped" class="muted"></div>

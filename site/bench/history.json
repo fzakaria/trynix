@@ -7268,6 +7268,355 @@
           ]
         }
       }
+    },
+    {
+      "engine": "unkernel",
+      "tag": "unkernel-0.3.0-261202-b033dc7",
+      "unkernel_version": "0.3.0-261202-b033dc7",
+      "subject": "unkernel 0.3.0-261202-b033dc7",
+      "date": "2026-12-02T23:02:18+00:00",
+      "measured": "2026-12-02T23:02:18+00:00",
+      "runner": {
+        "host": "leviathan",
+        "cpu": "AMD EPYC 7763 64-Core Processor",
+        "cores": 256,
+        "memory_gib": 251,
+        "kernel": "6.18.63",
+        "browser": "Chromium 152.0.7977.75",
+        "cpu_affinity": [
+          120,
+          121,
+          122,
+          123
+        ],
+        "clock_mhz": 2301,
+        "memory_policy": "bind:5"
+      },
+      "exec": {
+        "results": [
+          {
+            "name": "hello",
+            "spec": "pkg=hello",
+            "command": "hello",
+            "shell_seconds": 2.28,
+            "resolved": "/nix/store/cwn3i5s0ad1p1rn9ydg1wd3ql0rm2lri-hello-2.12.3",
+            "cold": {
+              "page_seconds": 0.172,
+              "wall_seconds": 0.28,
+              "status": 0,
+              "guest": {
+                "real": 0.16,
+                "user": 0.08,
+                "sys": 0.0
+              },
+              "browser_cpu_seconds": 0.4,
+              "browser_peak_rss_bytes": 1436762112
+            },
+            "warm": {
+              "page_seconds": 0.121,
+              "wall_seconds": 0.27,
+              "status": 0,
+              "guest": {
+                "real": 0.11,
+                "user": 0.08,
+                "sys": 0.0
+              },
+              "browser_cpu_seconds": 0.36,
+              "browser_peak_rss_bytes": 1437417472
+            }
+          },
+          {
+            "name": "ripgrep",
+            "spec": "pkg=ripgrep",
+            "command": "rg --version",
+            "shell_seconds": 2.43,
+            "resolved": "/nix/store/pli3jk1nk2ah4nci0yp84q2lfks18cwr-ripgrep-16.0.0",
+            "cold": {
+              "page_seconds": 0.074,
+              "wall_seconds": 0.28,
+              "status": 0,
+              "guest": {
+                "real": 0.06,
+                "user": 0.01,
+                "sys": 0.0
+              },
+              "browser_cpu_seconds": 0.24,
+              "browser_peak_rss_bytes": 1489539072
+            },
+            "warm": {
+              "page_seconds": 0.029,
+              "wall_seconds": 0.27,
+              "status": 0,
+              "guest": {
+                "real": 0.02,
+                "user": 0.01,
+                "sys": 0.0
+              },
+              "browser_cpu_seconds": 0.12,
+              "browser_peak_rss_bytes": 1489817600
+            }
+          },
+          {
+            "name": "jujutsu",
+            "spec": "pkg=jujutsu",
+            "command": "jj --version",
+            "shell_seconds": 2.52,
+            "resolved": "/nix/store/vlb9x24sw3yhkn9mf0hr7ks5krs6zmhn-jujutsu-0.47.1",
+            "cold": {
+              "page_seconds": 0.278,
+              "wall_seconds": 0.28,
+              "status": 0,
+              "guest": {
+                "real": 0.26,
+                "user": 0.21,
+                "sys": 0.0
+              },
+              "browser_cpu_seconds": 0.59,
+              "browser_peak_rss_bytes": 1574494208
+            },
+            "warm": {
+              "page_seconds": 0.206,
+              "wall_seconds": 0.28,
+              "status": 0,
+              "guest": {
+                "real": 0.2,
+                "user": 0.19,
+                "sys": 0.0
+              },
+              "browser_cpu_seconds": 0.44,
+              "browser_peak_rss_bytes": 1551597568
+            }
+          },
+          {
+            "name": "python",
+            "spec": "pkg=python3",
+            "command": "python3 -c 'print(1)'",
+            "shell_seconds": 3.95,
+            "resolved": "/nix/store/01kb7mraj8vbb2cyi8vg0l58swpxsk8m-python3-3.14.10",
+            "cold": {
+              "page_seconds": 1.131,
+              "wall_seconds": 1.35,
+              "status": 0,
+              "guest": {
+                "real": 1.12,
+                "user": 0.9,
+                "sys": 0.0
+              },
+              "browser_cpu_seconds": 2.61,
+              "browser_peak_rss_bytes": 1746354176
+            },
+            "warm": {
+              "page_seconds": 0.951,
+              "wall_seconds": 1.07,
+              "status": 0,
+              "guest": {
+                "real": 0.94,
+                "user": 0.84,
+                "sys": 0.0
+              },
+              "browser_cpu_seconds": 1.83,
+              "browser_peak_rss_bytes": 1747144704
+            }
+          },
+          {
+            "name": "opencode",
+            "spec": "pkg=opencode@1.18.29",
+            "command": "opencode --version",
+            "shell_seconds": 3.79,
+            "resolved": "/nix/store/bggjqhxp5sapm7qnbd8jcwhmmwnbv9gh-opencode-1.18.29",
+            "cold": {
+              "page_seconds": 30.703,
+              "wall_seconds": 30.95,
+              "status": 0,
+              "guest": {
+                "real": 30.69,
+                "user": 37.62,
+                "sys": 0.31
+              },
+              "browser_cpu_seconds": 57.55,
+              "browser_peak_rss_bytes": 2019209216
+            },
+            "warm": {
+              "page_seconds": 28.665,
+              "wall_seconds": 28.76,
+              "status": 0,
+              "guest": {
+                "real": 28.65,
+                "user": 35.43,
+                "sys": 0.33
+              },
+              "browser_cpu_seconds": 47.92,
+              "browser_peak_rss_bytes": 1826091008
+            }
+          }
+        ],
+        "guest": {
+          "cpus": 2,
+          "memory_mib": 2048
+        }
+      },
+      "baseline": {
+        "tag": "engine-20260913-2056",
+        "exec": {
+          "results": [
+            {
+              "name": "hello",
+              "spec": "pkg=hello",
+              "command": "hello",
+              "shell_seconds": 5.2,
+              "resolved": "/nix/store/dcg4mi1h810kl0q5skk995b8nb2idg1g-hello-2.12.3",
+              "cold": {
+                "page_seconds": 1.18,
+                "wall_seconds": 1.34,
+                "status": 0,
+                "guest": {
+                  "real": 1.01,
+                  "user": 0.43,
+                  "sys": 0.5
+                },
+                "browser_cpu_seconds": 1.59,
+                "browser_peak_rss_bytes": 2716200960
+              },
+              "warm": {
+                "page_seconds": 0.485,
+                "wall_seconds": 0.54,
+                "status": 0,
+                "guest": {
+                  "real": 0.37,
+                  "user": 0.16,
+                  "sys": 0.19
+                },
+                "browser_cpu_seconds": 0.64,
+                "browser_peak_rss_bytes": 2720178176
+              }
+            },
+            {
+              "name": "ripgrep",
+              "spec": "pkg=ripgrep",
+              "command": "rg --version",
+              "shell_seconds": 5.24,
+              "resolved": "/nix/store/ma45yy5f1xg19xcxx55z16qlhl180dp3-ripgrep-16.0.0",
+              "cold": {
+                "page_seconds": 0.925,
+                "wall_seconds": 1.08,
+                "status": 0,
+                "guest": {
+                  "real": 0.75,
+                  "user": 0.23,
+                  "sys": 0.45
+                },
+                "browser_cpu_seconds": 1.24,
+                "browser_peak_rss_bytes": 2757324800
+              },
+              "warm": {
+                "page_seconds": 0.401,
+                "wall_seconds": 0.54,
+                "status": 0,
+                "guest": {
+                  "real": 0.25,
+                  "user": 0.04,
+                  "sys": 0.19
+                },
+                "browser_cpu_seconds": 0.57,
+                "browser_peak_rss_bytes": 2763235328
+              }
+            },
+            {
+              "name": "jujutsu",
+              "spec": "pkg=jujutsu",
+              "command": "jj --version",
+              "shell_seconds": 5.43,
+              "resolved": "/nix/store/n82hwlf4zih381xh2imj10b56jf8b6ry-jujutsu-0.47.1",
+              "cold": {
+                "page_seconds": 3.074,
+                "wall_seconds": 3.2,
+                "status": 0,
+                "guest": {
+                  "real": 2.9,
+                  "user": 2.07,
+                  "sys": 0.73
+                },
+                "browser_cpu_seconds": 4.06,
+                "browser_peak_rss_bytes": 2786353152
+              },
+              "warm": {
+                "page_seconds": 1.208,
+                "wall_seconds": 1.34,
+                "status": 0,
+                "guest": {
+                  "real": 1.08,
+                  "user": 0.61,
+                  "sys": 0.43
+                },
+                "browser_cpu_seconds": 1.78,
+                "browser_peak_rss_bytes": 2789543936
+              }
+            },
+            {
+              "name": "python",
+              "spec": "pkg=python3",
+              "command": "python3 -c 'print(1)'",
+              "shell_seconds": 6.43,
+              "resolved": "/nix/store/b27pfnr0b9d0xqjfasrh6nr0lwpfp4zl-python3-3.14.10",
+              "cold": {
+                "page_seconds": 5.34,
+                "wall_seconds": 5.34,
+                "status": 0,
+                "guest": {
+                  "real": 5.17,
+                  "user": 3.79,
+                  "sys": 1.08
+                },
+                "browser_cpu_seconds": 7.07,
+                "browser_peak_rss_bytes": 3058483200
+              },
+              "warm": {
+                "page_seconds": 3.001,
+                "wall_seconds": 3.21,
+                "status": 0,
+                "guest": {
+                  "real": 2.85,
+                  "user": 2.0,
+                  "sys": 0.76
+                },
+                "browser_cpu_seconds": 4.37,
+                "browser_peak_rss_bytes": 3071438848
+              }
+            },
+            {
+              "name": "opencode",
+              "spec": "pkg=opencode@1.18.29",
+              "command": "opencode --version",
+              "shell_seconds": 6.57,
+              "resolved": "/nix/store/6pw7n475sa1d4scq8sy1qkdn2bcy0glc-opencode-1.18.29",
+              "cold": {
+                "page_seconds": 184.991,
+                "wall_seconds": 185.14,
+                "status": 0,
+                "guest": {
+                  "real": 184.8,
+                  "user": 163.93,
+                  "sys": 18.13
+                },
+                "browser_cpu_seconds": 238.26,
+                "browser_peak_rss_bytes": 3409973248
+              },
+              "warm": {
+                "page_seconds": 168.774,
+                "wall_seconds": 168.8,
+                "status": 0,
+                "guest": {
+                  "real": 168.5,
+                  "user": 150.32,
+                  "sys": 16.19
+                },
+                "browser_cpu_seconds": 213.39,
+                "browser_peak_rss_bytes": 3476955136
+              }
+            }
+          ]
+        }
+      }
     }
   ]
 }
