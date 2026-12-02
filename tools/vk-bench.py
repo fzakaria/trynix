@@ -33,8 +33,9 @@ The browser is headless Chromium with the host's GPU for both WebGL and
 WebGPU, since the numbers are a GPU's: on SwiftShader (--webgpu
 software) the adapter draws on the CPU and the rate measures that. A
 take whose page got no WebGPU adapter fails. The machine's load average
-is printed before each take: a busy machine has given GZDoom 5 frames a
-second where a rerun gave 19.
+is printed before and after each take: a busy machine has given GZDoom
+5 frames a second where a rerun gave 19, and Taisei 7 where the takes
+around it gave 58, with the load at 3 before the take and 28 after.
 
 A boot needs the network: the closures come from cache.nixos.org.
 """
@@ -249,6 +250,10 @@ def main():
                 results[(game, site)].append(measure(browser, base, GAMES[game]))
             finally:
                 browser.close()
+
+            # The load once more: work that started on the machine
+            # during the take shows here and not in the line above.
+            print(f"  load average {os.getloadavg()[0]:.1f} after")
     finally:
         for _, shutdown in servers.values():
             shutdown()
