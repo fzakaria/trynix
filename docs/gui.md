@@ -632,9 +632,9 @@ stopped answering; it was not revisited.
 A Vulkan program in the guest draws on the page's WebGPU. unkernel's
 kernel bundle carries kwvk, a Vulkan driver whose GPU is the page's
 ([.agents/vk.md](https://github.com/pithings/unkernel/blob/main/.agents/vk.md)
-in unkernel), and the site serves kwvk built with one patch of its
-own (see [The Vulkan driver](#the-vulkan-driver)), which the guest
-uses instead. The loader loads the driver into the program; the driver
+in unkernel), and the site serves kwvk built from the same source
+(see [The Vulkan driver](#the-vulkan-driver)), which the guest uses
+instead. The loader loads the driver into the program; the driver
 sends the program's Vulkan calls over vsock port 1018 to the SDK's
 renderer on the page, which makes the objects on one WebGPU device and
 translates the program's SPIR-V shaders to WGSL with `kwvk-naga.wasm`.
@@ -698,8 +698,9 @@ With it on every shell gets two variables (`sessionEnv` in
 
 ### The Vulkan driver
 
-The site serves kwvk built from unkernel's source with the patches in
-[patches/kwvk/](../patches/kwvk/), one at present.
+The site serves kwvk built from unkernel's source. It carries no patch
+for the driver now, and the build stays so that the next change a
+program needs can be carried as one until a release has the change.
 
 The kwvk in unkernel 0.2.0-261124-75694e2's base system drew none of
 the games tried: GZDoom 4.14.2 found no device it accepted, Taisei
@@ -713,38 +714,39 @@ three games draw on its driver as released: Taisei at 60 frames a
 second and DDNet's menu at 73 on a Radeon 780M, with no error from the
 renderer.
 
-GZDoom draws too, at half its frames a second. The driver reads back,
-after every wait, each storage buffer a shader module may write, and
-takes a buffer for writable unless the module decorates the buffer
-`NonWritable`. GZDoom declares its light and bone buffers without
+On that release GZDoom drew too, at half its frames a second. The
+driver read back, after every wait, each storage buffer a shader module
+may write, and took a buffer for writable unless the module decorated
+the buffer `NonWritable`. GZDoom declares its light and bone buffers without
 `readonly`, so glslang leaves the decoration out. The site's old patch
-added the decoration in the driver; the release adds the decoration
+added the decoration in the driver; the release added the decoration
 in the translator, on the page, where the driver's bookkeeping in the
-guest never sees it. So the driver reads both buffers back every
+guest never saw it. So the driver read both buffers back every
 frame, 10.2 MB a present. Measured 2026-11-28 on the laptop's Radeon
 780M in headless Chromium 152, `+map E1M1`, the renderer's presents a
 second over the last 15 s of 70, the three drivers run in turn:
 
-| driver                                    | presents a second | read back a present |
-| ----------------------------------------- | ----------------- | ------------------- |
-| 0.2.0-261125-cec0a49 with the seven       | 20.5, 20.7, 21.1  | 0                   |
-| 0.2.0-261128-df6d726 as released          | 8.7, 9.8, 10.1    | 10.2 MB             |
-| 0.2.0-261128-df6d726 with the patch below | 16.3, 17.9, 20.9  | 0                   |
+| driver                                     | presents a second | read back a present |
+| ------------------------------------------ | ----------------- | ------------------- |
+| 0.2.0-261125-cec0a49 with the seven        | 20.5, 20.7, 21.1  | 0                   |
+| 0.2.0-261128-df6d726 as released           | 8.7, 9.8, 10.1    | 10.2 MB             |
+| 0.2.0-261128-df6d726 with the site's patch | 16.3, 17.9, 20.9  | 0                   |
 
-[0001](../patches/kwvk/0001-do-not-read-back-storage-buffers-never-written.patch)
-gives the driver the translator's rule for its own count: a storage
-buffer no function of the module writes is not read back. The module
-the page gets is the program's own. Filed as
-[pithings/unkernel#82](https://github.com/pithings/unkernel/issues/82);
-the patch goes once a release has the change.
+The site's patch gave the driver the translator's rule for its own
+count: a storage buffer no function of the module writes is not read
+back. Filed as
+[pithings/unkernel#82](https://github.com/pithings/unkernel/issues/82).
+unkernel 0.3.0-261202-b033dc7 has the rule in the driver
+([#122](https://github.com/pithings/unkernel/pull/122), in a
+`spirv.c` of its own), and the patch is gone.
 
 [nix/kwvk.nix](../nix/kwvk.nix) builds the driver from unkernel's
 source at the commit the vendored SDK was published from, the way
 unkernel's `vk/icd/build.sh` builds it: zig cc for aarch64 against
 glibc 2.36's symbols, stripped, against the Vulkan headers unkernel
-pins. Without the patch the build gives the base system's driver but
-for the compiler version in its `.comment` section: LLVM 21.1.8 in
-nixpkgs' zig, 21.1.0 in the one unkernel was built with.
+pins. The build gives the base system's driver but for the compiler
+version in its `.comment` section: LLVM 21.1.8 in nixpkgs' zig, 21.1.0
+in the one unkernel was built with.
 The driver and the SDK's renderer speak one protocol, so
 [nix/vendor.nix](../nix/vendor.nix) takes unkernel's version from
 kwvk.nix. The output is the driver and a manifest that names it by
@@ -760,19 +762,12 @@ until a program loads Vulkan. Unlike the GL driver's, its files are not
 committed: zig builds the driver from any system, so the site's build
 writes its narinfo, listing and NAR into `gl/cache/` and names it in
 the served `drivers.json` ([tools/site-cache.py](../tools/site-cache.py)),
-and the served driver can never lag the patch. The committed
+and the served driver can never lag kwvk.nix. The committed
 `drivers.json` names no Vulkan driver.
 
-`checks.kwvk-writable` ([nix/kwvk-check.nix](../nix/kwvk-check.nix))
-compiles the patched `icd.c` natively into a harness
-([tests/kwvk/](../tests/kwvk/)) and asks which storage buffers of
-shaders glslang compiles at build time count as written by the GPU: a
-buffer the shaders only read must not, with or without `readonly`,
-and one a shader stores to, updates with an atomic or passes to a
-function must. `checks.site` checks that the
-built site names the driver, lists it among its cache's paths, has a
-listing beside its narinfo, and that its NAR matches the narinfo's
-`NarHash` and unpacks to the driver.
+`checks.site` checks that the built site names the driver, lists it
+among its cache's paths, has a listing beside its narinfo, and that its
+NAR matches the narinfo's `NarHash` and unpacks to the driver.
 
 ### Frames without readback
 
@@ -1593,7 +1588,7 @@ site next to the files:
 - unkernel's SDK is MIT and its kernel GPL-2.0
   (`vendor/unkernel/LICENSE`, `LICENSE-MIT`). kwvk, the Vulkan driver
   the site serves, is GPL-2.0-or-later, built from the upstream commit
-  named in `nix/kwvk.nix` with `patches/kwvk/`. `virgl.wasm` is
+  named in `nix/kwvk.nix`. `virgl.wasm` is
   virglrenderer and parts of Mesa, both MIT, and `kwvk-naga.wasm` is
   naga and its Rust dependencies, MIT or Apache-2.0, each with
   unkernel's glue under GPL-2.0-or-later; their notices are in

@@ -155,14 +155,14 @@ const CANBERRA_DRIVER = "alsa";
 const ALSOFT_PERIODS = 4;
 
 // kwvk is the Vulkan driver whose GPU is the page's WebGPU (unkernel.js,
-// the vk option). The site serves it built with trynix's patch
+// the vk option). The site serves it built from unkernel's source
 // (nix/kwvk.nix), as a store path in its own cache that the guest
 // fetches the first time a program loads Vulkan (lazy.js, capability),
 // and the manifest naming the driver to the loader sits at
-// KWVK_MANIFEST in that path. The kernel's base system has the driver
-// without the patch, which draws GZDoom at half the frames a second,
-// and its manifest in the kw layer, KWVK_BASE_ICD; a page with no
-// driver from the site names that one. nixpkgs' Vulkan loader looks for drivers in /etc/xdg,
+// KWVK_MANIFEST in that path. The kernel's base system has the same
+// driver as the release built it, and its manifest in the kw layer,
+// KWVK_BASE_ICD; a page with no driver from the site names that one.
+// nixpkgs' Vulkan loader looks for drivers in /etc/xdg,
 // /run/opengl-driver/share and /usr/share, none of which holds either,
 // so every shell of a guest with Vulkan names the driver. Either is
 // built against glibc 2.34 and links nothing else, so a program from

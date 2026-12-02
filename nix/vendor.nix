@@ -46,7 +46,7 @@ let
   # from (nix/kwvk.nix): the driver and the SDK's renderer speak one
   # protocol, so the two move together.
   unkernelVersion = (import ./kwvk.nix { inherit pkgs; }).version;
-  unkernel = npm "unkernel" unkernelVersion "1zbdq51gc22bz8ckpsjm1naaysjn4hzf6kbiy9n36qb9qmvyrghf";
+  unkernel = npm "unkernel" unkernelVersion "1hwigabji9rq6clx55f770vf6z1ysa0lfw46b9748k3r8sa0s24d";
   wland = npm "wland" "0.1.0-261124-3c987e5" "04baraili99mgag86icmzvrcdn413yl4gpps96d5v704wg7yp767";
 
   # The modules the compositor's browser entry (client.mjs) imports,
@@ -134,8 +134,11 @@ pkgs.runCommand "trynix-js-vendor" { nativeBuildInputs = [ pkgs.nodejs ]; } ''
 
   # The SDK's browser entry, the chunk the entry imports as it loads,
   # and the kernel. The Node entry and the CLI stay behind: the
-  # page never loads them. The workers the SDK starts are inlined in
-  # the entry as blobs, so there is no worker file to place.
+  # page never loads them. So does the Tailscale client
+  # (_chunks/client.mjs), which the chunk imports only for a guest
+  # given a tailnet, and the page gives none. The workers the SDK
+  # starts are inlined in the entry as blobs, so there is no worker
+  # file to place.
   tar -xzf ${unkernel} -C unpack
   mkdir -p $out/unkernel/_chunks
   cp unpack/package/dist/web.mjs $out/unkernel/web.mjs

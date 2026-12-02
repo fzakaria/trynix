@@ -177,8 +177,8 @@ test("a manifest the server failed to send is asked for again, a missing one is 
   }
 });
 
-// Checks that the manifest names the site's Vulkan driver, kwvk with
-// trynix's patch, which nix/site.nix adds to the site's cache and to
+// Checks that the manifest names the site's Vulkan driver, kwvk built
+// from source, which nix/site.nix adds to the site's cache and to
 // the manifest at build time, and that a manifest without one, as the
 // file committed under site/gl/ is, names none. Each case loads a copy
 // of the module of its own, since a page reads its manifest once.

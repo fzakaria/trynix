@@ -1,10 +1,10 @@
 # kwvk, unkernel's guest Vulkan driver (docs/gui.md, "Vulkan
-# programs"), built from source with the patch trynix carries
-# (patches/kwvk/), which the site serves in place of the driver in the
-# kernel's base system. unkernel 0.2.0-261128 took the seven patches the
-# site was built with before (pithings/unkernel#32); the one carried now
+# programs"), built from unkernel's source, which the site serves in
+# place of the driver in the kernel's base system. trynix carries no
+# patch for the driver now: unkernel 0.2.0-261128 took the seven the
+# site was built with before (pithings/unkernel#32), and 0.3.0-261202
 # keeps the driver from reading back buffers the GPU never writes
-# (pithings/unkernel#82).
+# (pithings/unkernel#82), which the one patch carried in between did.
 #
 # The driver sends a program's Vulkan calls to the renderer in the
 # unkernel SDK on the page, so the two speak one protocol: the source is
@@ -15,14 +15,13 @@
 # cc for aarch64 against glibc 2.36's symbols, stripped, against the
 # Vulkan headers unkernel pins (vk/pins.sh). Zig cross-compiles from
 # whatever system builds the site, as it does the relay
-# (nix/wlandr.nix). Without the patch this build gives the base
-# system's driver but for the compiler version in its .comment section:
-# nixpkgs' zig carries LLVM 21.1.8, the one the release was built with
-# 21.1.0.
+# (nix/wlandr.nix). This build gives the base system's driver but for
+# the compiler version in its .comment section: nixpkgs' zig carries
+# LLVM 21.1.8, the one the release was built with 21.1.0.
 { pkgs }:
 let
-  version = "0.2.0-261128-df6d726";
-  rev = "df6d726178d9f37b141a8f3af5f355cc36590f67";
+  version = "0.3.0-261202-b033dc7";
+  rev = "b033dc7b5026b31c3eb8491ccb36559e5f2fc306";
 
   # The guest's CPU and C library, as vk/icd/build.sh names them.
   target = "aarch64-linux-gnu.2.36";
@@ -53,24 +52,11 @@ let
   manifest = "share/vulkan/icd.d/kw_icd.json";
 
   # unkernel's source at the release's commit.
-  upstream = pkgs.fetchFromGitHub {
+  source = pkgs.fetchFromGitHub {
     owner = "pithings";
     repo = "unkernel";
     inherit rev;
-    sha256 = "sha256-ucqfmQkkixeo9bXhPi43hRvajK25LvwZp9L0pxNwbFY=";
-  };
-
-  # The source with trynix's patch applied, which the check compiles
-  # natively too (nix/kwvk-check.nix). Without the patch the driver
-  # reads back, after every frame, each storage buffer the shaders only
-  # read but declare without `readonly`: 10 MB a frame in GZDoom, at
-  # half the frames a second.
-  source = pkgs.applyPatches {
-    name = "kwvk-${version}-source";
-    src = upstream;
-    patches = [
-      ../patches/kwvk/0001-do-not-read-back-storage-buffers-never-written.patch
-    ];
+    sha256 = "sha256-Nyoer/Had/2b3tetlWzmX74cU7OZbqwSWVOnn+N2L3E=";
   };
 in
 assert pkgs.lib.hasSuffix (builtins.substring 0 7 rev) version;
@@ -92,7 +78,8 @@ pkgs.stdenvNoCC.mkDerivation {
       -O2 -g0 -Wall -Wextra -Wno-unused-parameter -fPIC -fvisibility=hidden \
       -I ${headers} -D_GNU_SOURCE -s \
       -shared -Wl,-soname,libvulkan_kw.so -o libvulkan_kw.so \
-      $PWD/vk/icd/icd.c $PWD/vk/icd/link.c $PWD/vk/icd/wsi.c -lpthread -ldl -lm
+      $PWD/vk/icd/icd.c $PWD/vk/icd/link.c $PWD/vk/icd/spirv.c $PWD/vk/icd/wsi.c \
+      -lpthread -ldl -lm
     runHook postBuild
   '';
 
@@ -115,7 +102,7 @@ pkgs.stdenvNoCC.mkDerivation {
   '';
 
   passthru = {
-    inherit source headers manifest;
+    inherit manifest;
   };
 
   meta.license = pkgs.lib.licenses.gpl2Plus;
