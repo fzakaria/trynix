@@ -80,16 +80,49 @@ class ChromiumViewportTest(unittest.TestCase):
                 self.assertIn(HIDE_SCROLLBARS, driver.browser.calls)
 
 
+# What the driver must say of a WebGPU adapter for each WebGPU choice,
+# by the choice's name and the name of gui-test.py's Adapter.
+EXPECTED_ADAPTERS = {
+    "OFF": "ABSENT",
+    "SOFTWARE": "PRESENT",
+    "HARDWARE": "UNKNOWN",
+}
+
+
+class ChromiumAdapterTest(unittest.TestCase):
+    """What the Chromium driver says the browser gives WebGPU."""
+
+    def test_adapter_for_each_webgpu(self):
+        """Makes a driver over the recording browser for each WebGPU
+        choice, with the WebGpu of a second copy of cpu-test.py, as a
+        tool that loads cpu-test.py itself passes (link-test.py).
+        Checks the driver's adapter is the choice's: there for
+        SwiftShader, absent with WebGPU off, and unknown for the host's
+        GPU, which a host may lack."""
+        tool = load_tool()
+        tool.cpu.Browser = RecordingBrowser
+        other_copy = tool.load("cputest_again", "cpu-test.py")
+
+        for name, adapter in EXPECTED_ADAPTERS.items():
+            with self.subTest(webgpu=name):
+                driver = tool.Chromium(
+                    BINARY, PROFILE, tool.cpu.Gpu.SOFTWARE, other_copy.WebGpu[name]
+                )
+                self.assertIs(driver.adapter, tool.Adapter[adapter])
+
+
 class LaunchStopped(Exception):
     """Raised by the recording Popen to end a launch once its command
     line is kept."""
 
 
 # The Chromium features each WebGPU choice must enable: SharedArrayBuffer
-# always, and the features unkernel's tests name for SwiftShader's WebGPU.
+# always, and the features unkernel's tests name for WebGPU on Linux,
+# whether SwiftShader or the host's GPU draws.
 EXPECTED_FEATURES = {
     "OFF": {"SharedArrayBuffer"},
     "SOFTWARE": {"SharedArrayBuffer", "Vulkan", "WebGPU"},
+    "HARDWARE": {"SharedArrayBuffer", "Vulkan", "WebGPU"},
 }
 
 # The switch that picks SwiftShader for WebGPU's adapter.

@@ -1533,8 +1533,8 @@ must say it decodes with VA-API and the page's VA-API host must have
 decoded the pictures with none failed; elsewhere mpv must play on the
 guest's CPU. Either way its window must show a picture. `--webgpu` sets
 Chromium's WebGPU for every case: SwiftShader's (the default), which
-gives an adapter on any host, or `off`, which is Chromium on Linux as
-shipped.
+gives an adapter on any host, `hardware`, the host's GPU, or `off`,
+which is Chromium on Linux as shipped.
 `--with firefox`
 runs the same cases in Firefox, driven over WebDriver BiDi, the
 protocol Firefox speaks since it dropped the DevTools one.
@@ -1542,8 +1542,17 @@ protocol Firefox speaks since it dropped the DevTools one.
 maximized and the terminal is reached through the windows button;
 Chromium also emulates a touch screen there.
 `--gpu hardware` draws Chromium's WebGL with the host's GPU instead of
-SwiftShader (Firefox picks its own), and `--screenshots <dir>` saves
+SwiftShader (Firefox picks its own), `--webgpu hardware` beside it
+does the same for WebGPU, and `--screenshots <dir>` saves
 the console, terminal and windows, at each step.
+
+`nix run .#vk-bench -- --site <old> --site <new>`
+([tools/vk-bench.py](../tools/vk-bench.py)) measures what gui-test
+cannot judge: how fast GZDoom, Taisei and DDNet draw through kwvk on
+the host's GPU. For each game on each site it reads the renderer's
+presents a second over the last 15 s of 70 and the bytes read back a
+present, three rounds with the sites taking turns. The figures under
+[The Vulkan driver](#the-vulkan-driver) were taken this way.
 
 [tests/site/gui.test.mjs](../tests/site/gui.test.mjs) covers what the
 page writes into the share and runs in the guest, offline, the

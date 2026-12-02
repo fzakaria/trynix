@@ -118,8 +118,8 @@ DevTools one. The cases are written against the few operations both
 offer (Chromium and Firefox below).
 
 --webgpu is Chromium's WebGPU: SwiftShader's, which gives the page an
-adapter on any host, or none, which is what Chromium on Linux gives
-without flags. Every case runs with it; only the vulkan and llm cases
+adapter on any host, the host's GPU, which needs --gpu hardware beside
+it, or none, which is what Chromium on Linux gives without flags. Every case runs with it; only the vulkan and llm cases
 turn guest Vulkan on. The others leave the choice to the page, which
 keeps Vulkan off on a software adapter and with none, so they run as a
 reader's link does in a browser without a GPU. Firefox has its own WebGPU, and those two cases take either
@@ -304,13 +304,26 @@ class Adapter(enum.Enum):
     UNKNOWN = "unknown"
 
 
+# What Chromium gives the page for each WebGPU it can be launched with,
+# by the name of cpu-test.py's WebGpu. SwiftShader's adapter is there
+# on any host; the host's own is there only where the host has a GPU
+# Dawn accepts, so the cases take either. Keyed by name because a tool
+# that loads cpu-test.py itself (link-test.py) passes a WebGpu of its
+# own copy of the module, which is no member of this one's.
+CHROMIUM_ADAPTERS = {
+    cpu.WebGpu.SOFTWARE.name: Adapter.PRESENT,
+    cpu.WebGpu.HARDWARE.name: Adapter.UNKNOWN,
+    cpu.WebGpu.OFF.name: Adapter.ABSENT,
+}
+
+
 class Chromium:
     """Chromium over the DevTools protocol: cpu-test.py's Browser, with
     the operations the cases use."""
 
     def __init__(self, binary, profile, gpu, webgpu):
         self.browser = cpu.Browser(binary, profile, gpu=gpu, webgpu=webgpu)
-        self.adapter = Adapter.PRESENT if webgpu is cpu.WebGpu.SOFTWARE else Adapter.ABSENT
+        self.adapter = CHROMIUM_ADAPTERS[webgpu.name]
 
     def set_viewport(self, viewport):
         self.browser.send(
@@ -878,8 +891,13 @@ GPUS = {GPU_SOFTWARE: cpu.Gpu.SOFTWARE, GPU_HARDWARE: cpu.Gpu.HARDWARE}
 # --webgpu's choices, and Chromium's WebGPU for each. Firefox has its
 # own and takes none.
 WEBGPU_SOFTWARE = "software"
+WEBGPU_HARDWARE = "hardware"
 WEBGPU_OFF = "off"
-WEBGPUS = {WEBGPU_SOFTWARE: cpu.WebGpu.SOFTWARE, WEBGPU_OFF: cpu.WebGpu.OFF}
+WEBGPUS = {
+    WEBGPU_SOFTWARE: cpu.WebGpu.SOFTWARE,
+    WEBGPU_HARDWARE: cpu.WebGpu.HARDWARE,
+    WEBGPU_OFF: cpu.WebGpu.OFF,
+}
 
 
 # When the closure downloads, by the name a link carries
@@ -1818,7 +1836,7 @@ def main():
         "--webgpu",
         choices=list(WEBGPUS),
         default=WEBGPU_SOFTWARE,
-        help="Chromium's WebGPU: SwiftShader's (the default, any host) or none, as Chromium on Linux has",
+        help="Chromium's WebGPU: SwiftShader's (the default, any host), the host's GPU (with --gpu hardware), or none, as Chromium on Linux has",
     )
     args = parser.parse_args()
     if (args.site is None) == (args.url is None):

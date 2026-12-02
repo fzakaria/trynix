@@ -77,8 +77,12 @@ class WebGpu(enum.Enum):
     Chromium features it enables. OFF is Chromium's default on Linux,
     which has navigator.gpu and no adapter; SOFTWARE is Dawn on
     SwiftShader's Vulkan, which gives a headless browser on any host an
-    adapter, for tests of the guest's Vulkan (gui-test.py). The switches
-    are the ones unkernel's own tests pass (its .agents/vk.md)."""
+    adapter, for tests of the guest's Vulkan (gui-test.py). HARDWARE is
+    Dawn on the host's own Vulkan driver, for measuring the guest's
+    Vulkan where the host has a GPU (vk-bench.py); Chromium gives the
+    adapter only with Gpu.HARDWARE beside it, whose switches lift the
+    blocklist and keep WebGL off SwiftShader. The switches are the ones
+    unkernel's own tests pass (its .agents/vk.md)."""
 
     OFF = ((), ())
     SOFTWARE = (
@@ -89,6 +93,7 @@ class WebGpu(enum.Enum):
         ),
         ("Vulkan", "WebGPU"),
     )
+    HARDWARE = (("--enable-unsafe-webgpu",), ("Vulkan", "WebGPU"))
 
 
 # The Chromium features every browser here runs with, whatever its

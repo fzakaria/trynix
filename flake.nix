@@ -223,6 +223,19 @@
               pkgs.chromium
             ];
 
+          # run GZDoom, Taisei and DDNet through guest Vulkan on the
+          # host's GPU and report frames a second and bytes read back a
+          # frame, on several sites in turn: the check an unkernel
+          # update gets. The tools directory as a whole, since this
+          # imports gui-test.py and cpu-test.py
+          vk-bench =
+            let
+              python = pkgs.python3.withPackages (ps: [ ps.websocket-client ]);
+            in
+            tool "vk-bench" "${python}/bin/python3 ${./tools}/vk-bench.py" [
+              pkgs.chromium
+            ];
+
           # compose a trynix link for a flake attribute already in some
           # cache, so a build someone published is a link they can send.
           # This is what the GitHub action in action/ runs; nix is not a

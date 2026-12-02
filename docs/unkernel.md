@@ -687,4 +687,16 @@ nix run .#gui-test -- --site "$site"
 nix run .#exec-bench -- --site "$site" --guest-engine unkernel
 ```
 
+On a machine with a GPU, also run the games on the site before the
+update and the one after, in turn:
+
+```sh
+nix run .#vk-bench -- --site "$old" --site "$site"
+```
+
+None of the tests above sees a Vulkan driver that draws right and
+slowly. 0.2.0-261128 drew GZDoom at half its frames a second
+([gui.md](./gui.md#the-vulkan-driver)), and only the frame rate and
+the bytes read back a frame showed it.
+
 [unkernel]: https://github.com/pithings/unkernel
