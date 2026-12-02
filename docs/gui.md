@@ -740,6 +740,26 @@ unkernel 0.3.0-261202-b033dc7 has the rule in the driver
 ([#122](https://github.com/pithings/unkernel/pull/122), in a
 `spirv.c` of its own), and the patch is gone.
 
+Measured again on 2026-12-02 with
+[tools/vk-bench.py](../tools/vk-bench.py), the same laptop and
+browser, the site that carried 0.2.0-261128 with the patch and the
+site on 0.3.0-261202 without one taking turns for three rounds. Neither
+read a byte back:
+
+| game            | 0.2.0-261128-df6d726, patched | 0.3.0-261202-b033dc7 |
+| --------------- | ----------------------------- | -------------------- |
+| GZDoom, E1M1    | 14.5, 19.0, 17.6              | 23.5, 23.4, 24.1     |
+| Taisei, in menu | 59.6, 59.7, 59.7              | 59.1, 59.8, 59.5     |
+| DDNet, in menu  | 101.7, 90.3, 110.9            | 108.5, 109.4, 112.5  |
+
+GZDoom draws a quarter to a half more frames on the new release.
+Nothing is read back on either, so the gain is not the driver's. The
+release reworked the emulator's JIT and added floating-point fast
+paths, which is the likely cause; the two were not told apart here.
+Taisei is held to the display's 60. The Taisei row is a second
+run: in the first, one take on the new release read 6.8 with the
+machine's load average at 3 before the take and 28 after.
+
 [nix/kwvk.nix](../nix/kwvk.nix) builds the driver from unkernel's
 source at the commit the vendored SDK was published from, the way
 unkernel's `vk/icd/build.sh` builds it: zig cc for aarch64 against
