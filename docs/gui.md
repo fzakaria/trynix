@@ -760,6 +760,17 @@ Taisei is held to the display's 60. The Taisei row is a second
 run: in the first, one take on the new release read 6.8 with the
 machine's load average at 3 before the take and 28 after.
 
+The same three rounds on 2026-12-08, 0.3.0-261202 against
+0.3.0-261208-e33fa0c, whose driver source is unchanged:
+
+| game            | 0.3.0-261202-b033dc7 | 0.3.0-261208-e33fa0c |
+| --------------- | -------------------- | -------------------- |
+| GZDoom, E1M1    | 19.0, 23.1, 20.4     | 22.9, 23.1, 24.4     |
+| Taisei, in menu | 58.3, 59.6, 59.5     | 59.3, 58.5, 59.3     |
+| DDNet, in menu  | 114.4, 111.8, 111.3  | 120.4, 117.2, 120.0  |
+
+Nothing was read back on either, and the load average stayed under 4.
+
 [nix/kwvk.nix](../nix/kwvk.nix) builds the driver from unkernel's
 source at the commit the vendored SDK was published from, the way
 unkernel's `vk/icd/build.sh` builds it: zig cc for aarch64 against
