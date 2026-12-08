@@ -736,4 +736,13 @@ slowly. 0.2.0-261128 drew GZDoom at half its frames a second
 ([gui.md](./gui.md#the-vulkan-driver)), and only the frame rate and
 the bytes read back a frame showed it.
 
+The guest boots with `kw.smp=boot` ([CPUs](#cpus)) because of a wait
+in unkernel's default that is reported upstream as
+[pithings/unkernel#283][smp-wait]. `nix run .#boot-test` fails when
+the parameter stops working. It does not see a default that has become
+the faster of the two, so an update that changes how the kernel brings
+up its CPUs is the time to run `exec-bench` on a site without the
+parameter, and on one with `kw.smp=0`, beside the site as it is.
+
 [unkernel]: https://github.com/pithings/unkernel
+[smp-wait]: https://github.com/pithings/unkernel/issues/283
