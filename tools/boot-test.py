@@ -3,7 +3,9 @@
 
 Also fails a boot that reaches a shell and then litters the console
 with the spare handshake newlines the page sent while the guest was
-mounting: see PROMPT below.
+mounting: see PROMPT below. And fails a run whose guest runs its clock
+slow (CLOCK_LIMIT_SECONDS), or whose kernel brought its other CPUs up
+only after init had started (LATE_CPUS_LOG).
 
 Everything else in the tree checks that the pieces are the right bytes.
 Nothing checked the one thing a reader actually does: open the page and
@@ -25,10 +27,12 @@ A boot needs the network: the closure comes from cache.nixos.org.
 """
 
 import argparse
+import enum
 import functools
 import http.server
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess
@@ -90,6 +94,26 @@ DRAIN_SECONDS = 3
 CLOCK_SLEEP_SECONDS = 2
 CLOCK_LIMIT_SECONDS = 4.5
 CLOCK_MARKER = "BOOT_TEST_CLOCK"
+
+# What unkernel's kernel logs when it brings its other CPUs up after
+# init has started, which it does since 0.3.0-261207 unless its command
+# line has kw.smp=boot: "smp: 4 CPUs after boot". Its relay takes no
+# program before every CPU is up, and the page's first command is such
+# a program, so every boot on two CPUs or more reached its shell about
+# 0.2 s later: 1.2 s became 1.3 to 1.4 s on the bench machine. Checked
+# once per run by counting the line in the guest's kernel log. A guest
+# on one CPU, or on the qemu engine, never logs it.
+LATE_CPUS_LOG = "CPUs after boot"
+LATE_CPUS_MARKER = "BOOT_TEST_LATE_CPUS"
+LATE_CPUS_LIMIT_SECONDS = 10
+
+
+class Questions(enum.Enum):
+    """Whether a boot's guest is also asked what a run checks once: how
+    long its sleep takes, and whether its CPUs came up late."""
+
+    ASK = "ask"
+    SKIP = "skip"
 
 # How long a launched browser has to offer a page on its debugging port.
 # A browser that does not speak the DevTools protocol never does: Firefox
@@ -262,10 +286,33 @@ def clock_seconds(browser):
     return None
 
 
-def boot_once(binary, url, limit, workdir, index, check_clock):
-    """Time one cold boot; returns (seconds, prompts, clock), or None if
-    it hung. clock is the guest sleep's host wall time when asked for,
-    else None."""
+def late_cpus(browser):
+    """How many times the guest's kernel logged LATE_CPUS_LOG, or None
+    if the guest never answered. The marker is typed in two pieces so
+    the console's echo of the command line cannot match the answer."""
+    mark = len(read_transcript(browser))
+    started = time.monotonic()
+    browser.evaluate(
+        "window.trynix.type("
+        + json.dumps(
+            f"echo {LATE_CPUS_MARKER[:-1]}'{LATE_CPUS_MARKER[-1]}'"
+            f" $(dmesg | grep -c '{LATE_CPUS_LOG}')\n"
+        )
+        + ")"
+    )
+    answer = re.compile(LATE_CPUS_MARKER + r" (\d+)\r")
+    while time.monotonic() - started < LATE_CPUS_LIMIT_SECONDS:
+        found = answer.search(read_transcript(browser)[mark:])
+        if found is not None:
+            return int(found.group(1))
+        time.sleep(POLL_SECONDS)
+    return None
+
+
+def boot_once(binary, url, limit, workdir, index, questions):
+    """Time one cold boot; returns (seconds, prompts, clock, late), or
+    None if it hung. clock is the guest sleep's host wall time and late
+    is late_cpus()'s count when `questions` asks for them, else None."""
     browser = Browser(binary, os.path.join(workdir, f"profile-{index}"))
     try:
         started = time.monotonic()
@@ -276,8 +323,10 @@ def boot_once(binary, url, limit, workdir, index, check_clock):
                 taken = time.monotonic() - started
                 time.sleep(DRAIN_SECONDS)
                 tail = read_transcript(browser).split(READY_MARKER, 1)[-1]
-                clock = clock_seconds(browser) if check_clock else None
-                return taken, tail.count(PROMPT), clock
+                if questions is Questions.SKIP:
+                    return taken, tail.count(PROMPT), None, None
+                clock = clock_seconds(browser)
+                return taken, tail.count(PROMPT), clock, late_cpus(browser)
             time.sleep(POLL_SECONDS)
         return None
     finally:
@@ -329,18 +378,24 @@ def main():
     stalls = 0
     noisy = 0
     slow_clock = None
+    late = None
     with tempfile.TemporaryDirectory() as workdir:
         try:
             for index in range(args.runs):
-                # The clock is checked on the first boot that reaches a shell.
-                result = boot_once(args.browser, url, args.limit, workdir, index, not times)
+                # The clock and the CPUs are checked on the first boot
+                # that reaches a shell.
+                questions = Questions.SKIP if times else Questions.ASK
+                result = boot_once(args.browser, url, args.limit, workdir, index, questions)
                 if result is None:
                     stalls += 1
                     print(f"  boot {index + 1}: NO SHELL within {args.limit:g}s", flush=True)
                     continue
 
-                taken, prompts, clock = result
+                taken, prompts, clock, late_count = result
                 times.append(taken)
+                if late_count:
+                    late = late_count
+                    print("  the guest's kernel brought CPUs up after boot", flush=True)
                 if clock is not None:
                     print(
                         f"  guest sleep {CLOCK_SLEEP_SECONDS}: {clock:.1f}s of wall time",
@@ -377,6 +432,14 @@ def main():
             f"{slow_clock:.1f}s (limit {CLOCK_LIMIT_SECONDS:g}s). The snapshot was "
             "taken on a native qemu built without the current patches; retake it "
             "with `nix run .#make-snapshot` (docs/engine.md)"
+        )
+    if late is not None:
+        sys.exit(
+            "the guest's kernel brought its other CPUs up after init started, "
+            "and the page's first command waited for them: about 0.2 s more "
+            "before every shell. unkernel's kernel brings them up as it boots "
+            "with kw.smp=boot on its command line (site/js/unkernel.js, "
+            "KERNEL_CMDLINE)"
         )
     print("every boot reached a shell")
 

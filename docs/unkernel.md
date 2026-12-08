@@ -273,6 +273,31 @@ GUI programs and sound were not measured with the parameter. Both costs
 are reported upstream as
 [unkernel#43](https://github.com/pithings/unkernel/issues/43).
 
+A third thing came with unkernel 0.3.0-261207. Its kernel brings the
+CPUs after the first up once init runs and the first CPU has idled for
+20 ms, where it brought them up before init, and its relay takes no
+program until every CPU is up. That order suits a distro's boot, whose
+many short programs run faster on the one CPU that has compiled code.
+The page's guest boots one init and then waits for the page's first
+command, so here the wait was only cost: the kernel's log has init at
+0.11 s and four CPUs at 0.48 s, where 0.3.0-261202 had four CPUs at
+0.09 s and init at 0.14 s. The guest therefore boots with
+`kw.smp=boot`, which brings every CPU up in the kernel's own start.
+On the bench machine (`nix run .#exec-bench`, 2026-12-08, two guest
+CPUs, three takes of each site in turn, medians):
+
+| boot to a shell | 0.3.0-261202 | 0.3.0-261208 | with `kw.smp=boot` | with `kw.smp=0` |
+| --------------- | ------------ | ------------ | ------------------ | --------------- |
+| hello           | 2.38 s       | 2.66 s       | 2.46 s             | 2.38 s          |
+| ripgrep         | 2.23 s       | 2.45 s       | 2.20 s             | 2.30 s          |
+| jujutsu         | 2.21 s       | 2.52 s       | 2.25 s             | 2.27 s          |
+
+`kw.smp=0` brings the CPUs up at the first CPU's first idle after init
+starts. Both give the boot back; a warm `python3 -c 'print(1)'` read
+0.75 s with `boot` and 0.79 s with `0` in the same takes, so the page
+takes `boot`. `nix run .#boot-test` fails a run whose kernel logs the
+late bring-up.
+
 Measured in headless Chromium on a laptop (16 threads, Radeon 780M),
 2026-11-23, with a 2 GiB guest:
 

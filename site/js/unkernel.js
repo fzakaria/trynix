@@ -50,14 +50,24 @@ import {
 } from "./gui.js";
 import { kernelVulkan } from "./vulkan.js";
 
-// The guest kernel's command line: the SDK's own, and one parameter
-// more. Linux waits out an RCU grace period, tens of milliseconds once
-// a second CPU is up, in calls such as closing a packet socket. The
-// guest's DHCP client makes six such calls before the first program
-// can start, about 190 ms on two CPUs. The parameter has the kernel
-// interrupt the other CPUs and end the grace period at once
-// (docs/unkernel.md, "CPUs").
-const KERNEL_CMDLINE = "console=hvc0 rdinit=/init rcupdate.rcu_expedited=1";
+// The guest kernel's command line: the SDK's own, and two parameters
+// more (docs/unkernel.md, "CPUs").
+//
+// rcupdate.rcu_expedited=1: Linux waits out an RCU grace period, tens
+// of milliseconds once a second CPU is up, in calls such as closing a
+// packet socket. The guest's DHCP client makes six such calls before
+// the first program can start, about 190 ms on two CPUs. The parameter
+// has the kernel interrupt the other CPUs and end the grace period at
+// once.
+//
+// kw.smp=boot: since 0.3.0-261207 unkernel's kernel brings the CPUs
+// after the first up once init runs and the first CPU has idled, and
+// its relay takes no program until every CPU is up. The page's first
+// command is such a program, so the shell came about 0.2 s later. The
+// parameter has the kernel bring every CPU up as it boots, which takes
+// about 50 ms for four in a browser.
+const KERNEL_CMDLINE =
+  "console=hvc0 rdinit=/init rcupdate.rcu_expedited=1 kw.smp=boot";
 
 // Where the page writes the CA certificates when the guest has a
 // network (network.js), the same path on both sides of the share.
