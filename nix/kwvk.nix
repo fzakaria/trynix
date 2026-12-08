@@ -20,8 +20,8 @@
 # LLVM 21.1.8, the one the release was built with 21.1.0.
 { pkgs }:
 let
-  version = "0.3.0-261202-b033dc7";
-  rev = "b033dc7b5026b31c3eb8491ccb36559e5f2fc306";
+  version = "0.3.0-261208-e33fa0c";
+  rev = "e33fa0cd7c874eda0f3d586eb58832b14ccea7b1";
 
   # The guest's CPU and C library, as vk/icd/build.sh names them.
   target = "aarch64-linux-gnu.2.36";
@@ -56,7 +56,7 @@ let
     owner = "pithings";
     repo = "unkernel";
     inherit rev;
-    sha256 = "sha256-Nyoer/Had/2b3tetlWzmX74cU7OZbqwSWVOnn+N2L3E=";
+    sha256 = "sha256-1vIbqiyXrWKUOGOtBlUBYZsfxSmrdBIg7Yq/UEcKF8w=";
   };
 in
 assert pkgs.lib.hasSuffix (builtins.substring 0 7 rev) version;

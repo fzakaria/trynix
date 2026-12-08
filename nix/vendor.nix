@@ -46,7 +46,7 @@ let
   # from (nix/kwvk.nix): the driver and the SDK's renderer speak one
   # protocol, so the two move together.
   unkernelVersion = (import ./kwvk.nix { inherit pkgs; }).version;
-  unkernel = npm "unkernel" unkernelVersion "1hwigabji9rq6clx55f770vf6z1ysa0lfw46b9748k3r8sa0s24d";
+  unkernel = npm "unkernel" unkernelVersion "09j9l9w5ygw9kbhi68q2dd9iwjlbl21gz43s9cbn7afbcqn0y58b";
   wland = npm "wland" "0.1.0-261124-3c987e5" "04baraili99mgag86icmzvrcdn413yl4gpps96d5v704wg7yp767";
 
   # The modules the compositor's browser entry (client.mjs) imports,
