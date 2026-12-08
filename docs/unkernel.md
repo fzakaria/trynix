@@ -633,7 +633,10 @@ Each of these looked like a win and was measured on leviathan.
   of them opens that any cache mode would make: roughly 25 ms of 550.
 - **Turning ASLR off in the guest**, hoping decoded code would be
   reused across processes: 10 to 15% on a loop of process starts,
-  within noise on python3 and jj.
+  within noise on python3 and jj. unkernel's own boot turns it off
+  since 0.3.0-261207 (`kernel.randomize_va_space` reads 0 in the
+  guest, where it read 2), and the page keeps that default; the SDK's
+  `aslr: true` turns it back on.
 - **Dropping `LANG=C.UTF-8`.** It costs a C program that converts
   characters about 50 ms a start (hello: 5 ms without, 58 ms with),
   because nixpkgs' glibc ships no gconv cache and parses the

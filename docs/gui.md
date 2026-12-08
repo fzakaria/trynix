@@ -1349,10 +1349,38 @@ played with no gap alone and beside four busy loops in the guest, and
 ran dry 8 times a second beside a silent GZDoom game.
 
 The card has one stream, so one program holds it at a time, and a
-second program that opens it meanwhile gets EBUSY. ALSA's dmix plugin,
-which mixes several programs into one stream, needs a PCM timer that
-unkernel has not turned on yet
+second program that opens it meanwhile gets EBUSY. ALSA's dmix plugin
+mixes several programs into one stream, and it waits on the card's PCM
+timer, which the kernel has since unkernel 0.3.0-261208
 ([pithings/unkernel#31](https://github.com/pithings/unkernel/issues/31)).
+The page's default device is still the card itself. A reader who wants
+two programs to play at once puts dmix in front of it, in
+`~/.asoundrc`:
+
+```
+pcm.kwmix {
+    type dmix
+    ipc_key 4711
+    ipc_perm 0666
+    slave {
+        pcm "hw:0,0"
+        rate 48000
+        channels 2
+    }
+}
+pcm.!default {
+    type plug
+    slave.pcm "kwmix"
+}
+```
+
+alsa-lib's own `dmix` device asks for a group named `audio`, which the
+guest does not have, so the file defines one of its own. With it, two
+`speaker-test` tones started a second apart both played to the end in
+headless Chromium on 2026-12-08. On 0.3.0-261202 both stopped at
+opening the timer. What dmix's own buffer does to the gaps measured
+above has not been measured, which is why the page does not write the
+file itself.
 
 ## What it costs
 
@@ -1462,9 +1490,9 @@ compositor:
 - **PulseAudio and PipeWire's own clients**, such as `paplay`,
   `pacat`, pavucontrol and `pw-play`, stay silent: the page starts no
   sound server, and programs play through ALSA.
-- **One program plays at a time**, until unkernel turns on the PCM
-  timer ALSA's dmix needs
-  ([pithings/unkernel#31](https://github.com/pithings/unkernel/issues/31)).
+- **One program plays at a time** on the page's default device, the
+  card itself. ALSA's dmix shares it once the reader sets it up
+  ([Which programs play](#which-programs-play)).
 - **Browsers.** `gui-test` passes in Chromium and in Firefox 160, both
   headless: foot takes keys, and es2gears draws through virgl at
   60 FPS. With the X server and the driver in every guest, its foot,
