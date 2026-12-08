@@ -412,6 +412,41 @@
         </p>
       </details>
 
+      <details class="change">
+        <summary>
+          <h3>A guest without address randomisation</h3>
+          <span class="gain">
+            warm <code>python3 -c 'print(1)'</code> 0.94 s to 0.75 s and warm
+            <code>hello</code> 116 ms to 95 ms; cold <code>opencode --version</code> 29.3 s to
+            28.6 s, and boot within 0.1 s
+          </span>
+        </summary>
+        <p class="meta">
+          <a href="https://github.com/pithings/unkernel/releases/tag/v0.3.0-261208-e33fa0c"
+            >unkernel 0.3.0-261208</a
+          >
+          ·
+          <a href="https://github.com/pithings/unkernel/commit/7fc2d4e">unkernel 7fc2d4e</a>
+          · a program maps at the same addresses in every run
+        </p>
+        <p>
+          The figures are medians of three runs of each version, alternated. unkernel now boots
+          a guest with address-space randomisation off, so a program's second process maps
+          where its first did and the emulator reuses the code it compiled for the first. The
+          release also brings the guest's other CPUs up after init where it brought them up
+          before, and takes no command until they are up: hello's boot read 2.66 s that way,
+          against 2.38 s before the update. The page asks for the old order
+          (<code>kw.smp=boot</code>), which read 2.46 s, and the figures above are with it.
+        </p>
+        <p>
+          The bench machine changed under this record. It restarted on 2026-12-03 with its
+          memory on the cores' own NUMA node, where it was a node away. The version before,
+          measured again on 2026-12-08, read opencode at 29.6 s cold and 27.5 s warm; its
+          record of 2026-12-02 reads 30.7 s and 28.7 s. About 4% of opencode's step at this
+          record is the machine's.
+        </p>
+      </details>
+
       <h2>Appendix</h2>
       <dl id="appendix"></dl>
       <div id="appendix-skipped" class="muted"></div>

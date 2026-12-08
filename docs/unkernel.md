@@ -66,11 +66,20 @@ The raw results and the harness are on leviathan under
 `nix run .#bench-history -- --site <site> --out history.json --unkernel`
 measures the unkernel version the site carries and, in the same run,
 the site's qemu engine, and adds a record named after the version to
-the history the benchmark page draws. Run it on leviathan pinned to a
-NUMA node with boost off (node 7 as of 2026-11-20:
-`numactl --physcpubind=120-123 --membind=5`), from a copy of the tree,
-and do it again whenever the version in
-[nix/vendor.nix](../nix/vendor.nix) changes.
+the history the benchmark page draws. Run it on leviathan on cores
+with boost off and memory from their own NUMA node
+(`numactl --physcpubind=120-123 --membind=1` as of 2026-12-08), from a
+copy of the tree, and do it again whenever the version in
+[nix/vendor.nix](../nix/vendor.nix) changes. Boost is a setting someone
+turns off by hand (`/sys/devices/system/cpu/cpufreq/policy*/boost`),
+and a restart turns it back on: the machine came back on 2026-12-03
+with boost on and with two NUMA nodes where it had eight, and
+`opencode --version` then read 20 s where the records read 30 s. Read
+`numactl -H` and the boost files before a record. Records before
+2026-12-08 took their memory from a node next to the cores' own
+(`--membind=5`); the same site measured both ways, one take each, read
+`opencode --version` 4% faster on the cores' own node and
+`python3 -c 'print(1)'` 2 to 4% slower.
 
 The guest's size is fixed too: exec-bench boots the unkernel guest on
 two CPUs with 2048 MiB (`--cpus`, `--mem`) and fails a run whose guest
